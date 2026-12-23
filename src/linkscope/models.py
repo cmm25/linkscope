@@ -36,7 +36,6 @@ class Measurement:
             raise TypeError(f"Invalid Unit: {self.unit!r}")
         if isinstance(self.value, bool) or not isinstance(self.value,(int,float)):
             raise TypeError(f"Invalid value: {self.value!r}")
-        object.__setattr__(self,"value", float(self.value))
         if not isinstance(self.timestamp,datetime):
             raise TypeError(f"Invalid TimeStamp: {self.timestamp!r}")
         
