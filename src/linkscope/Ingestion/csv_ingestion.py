@@ -1,11 +1,11 @@
 import io 
 import csv
 import os 
-from get_file_content import IngestionError, file_reader
+from .get_file_content import IngestionError, file_reader
 
 def inspect_headers(file_path:str|os.PathLike[str])->list[str]:
-    content= csv.reader(io.StringIO(file_reader(file_path)))
-    headers = next(content,None)
+    reader= csv.reader(io.StringIO(file_reader(file_path)))
+    headers = next(reader,None)
     if not headers:
         raise IngestionError("CSV has no headers")
     column_names=set()

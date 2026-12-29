@@ -6,7 +6,7 @@ def file_reader(file_path: str | os.PathLike[str]) -> str:
     if not os.path.exists(file_path):
         raise IngestionError (f"This path does not exist : {file_path}")
     if not os.path.isfile(file_path):
-        raise IngestionError(f"This path is a directory: {file_path}")
+        raise IngestionError(f"This path is not a file: {file_path}")
     ext = os.path.splitext(file_path)[1]
     if ext.lower() !=".csv":
         raise IngestionError(f"Only CSV files supported: {file_path}")
