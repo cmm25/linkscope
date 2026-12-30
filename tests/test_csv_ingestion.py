@@ -3,7 +3,7 @@ import os
 import tempfile
 
 from src.linkscope.ingestion.get_file_content import IngestionError
-from src.linkscope.ingestion.csv_ingestion import inspect_headers
+from src.linkscope.ingestion.csv_ingestion import inspect_headers, read_csv_records
 
 
 class TestCSVIngestion(unittest.TestCase):
@@ -107,3 +107,82 @@ class TestCSVIngestion(unittest.TestCase):
                 f.write("timestamp,entity_id,entity_type,metric,value,unit,location,damage\n")
             headers = inspect_headers(path)
         self.assertEqual(headers, expected)
+    
+    def test_only_csv_headers_returned(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "test.csv")
+            expected=[]
+            with open (path, "w", encoding="utf-8") as f:
+                f.write("timestamp,entity_id,entity_type,metric\n")
+            data = read_csv_records(path)
+            self.assertEqual(data, expected)
+    def test_valid_csv_records_returned(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "test.csv")
+            data = (
+                    "timestamp,entity_id,entity_type,metric,value,unit\n"
+                    "2026-12-28T10:00:00Z,router-01,DEVICE,latency,20.5,ms\n"
+            )
+            expected = [
+                    {
+                        "timestamp": "2026-12-28T10:00:00Z",
+                        "entity_id": "router-01",
+                        "entity_type": "DEVICE",
+                        "metric": "latency",
+                        "value": "20.5",
+                        "unit": "ms",
+                    }
+                ]
+            with open (path, "w", encoding = "utf-8") as f:
+                f.write(data)
+            content = read_csv_records(path)
+
+            self.assertEqual(content,expected)
+
+    def test_csv_records_missing_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "test.csv")
+            data = (
+                    "timestamp,entity_id,entity_type,metric,value,unit\n"
+                    "2026-12-28T10:00:00Z,,DEVICE,latency,20.5\n"
+                )
+            expected = [
+                    {
+                        "timestamp": "2026-12-28T10:00:00Z",
+                        "entity_id": "",
+                        "entity_type": "DEVICE",
+                        "metric": "latency",
+                        "value": "20.5",
+                        "unit": None,
+                    }
+                ]
+            with open(path, "w", encoding="utf-8") as f:
+                    f.write(data)
+
+            content = read_csv_records(path)
+
+            self.assertEqual(content, expected)
+
+    def test_csv_extra_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "test.csv")
+            data = (
+                    "timestamp,entity_id,entity_type,metric,value,unit\n"
+                    "2026-12-28T10:00:00Z,router-99,DEVICE,latency,20.5,ms,Nairobi,Damaged\n"
+                )
+            expected = [
+                    {
+                        "timestamp": "2026-12-28T10:00:00Z",
+                        "entity_id": "router-99",
+                        "entity_type": "DEVICE",
+                        "metric": "latency",
+                        "value": "20.5",
+                        "unit": "ms",
+                        None:["Nairobi","Damaged"]
+                    }
+                ]
+            with open(path, "w", encoding="utf-8") as f:
+                    f.write(data)
+            content = read_csv_records(path)
+
+            self.assertEqual(content, expected)
